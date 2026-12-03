@@ -1,10 +1,200 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
-    <title>Gestion Facile 237</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestions Faciles 237</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f1f5f9;color:#172554}
+header{background:#123b70;color:white;padding:25px 16px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:8px 0 0;color:#dbeafe}
+main{max-width:850px;margin:auto;padding:16px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:white;padding:15px 10px;border-radius:12px;box-shadow:0 2px 8px #00000012}
+.card small{color:#64748b}
+.card strong{display:block;margin-top:9px;font-size:17px;overflow-wrap:anywhere}
+.green{color:#15803d}
+.red{color:#dc2626}
+section{background:white;padding:18px;margin-top:18px;border-radius:12px;box-shadow:0 2px 8px #00000012}
+h2{font-size:19px;margin-top:0}
+input,select,button{width:100%;padding:12px;margin:7px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button{background:#174b83;color:white;border:0;font-weight:bold;cursor:pointer}
+button.secondary{background:#e2e8f0;color:#172554}
+button.delete{background:#fee2e2;color:#991b1b;width:auto;padding:7px 10px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #e2e8f0;padding:12px 0}
+.item div{min-width:0}
+.item small{display:block;color:#64748b;margin-top:4px}
+.amount{font-weight:bold;white-space:nowrap}
+footer{text-align:center;color:#64748b;padding:25px;font-size:13px}
+@media(max-width:480px){
+.cards{grid-template-columns:1fr}
+.card{padding:12px}
+.row{grid-template-columns:1fr}
+}
+</style>
 </head>
 <body>
-    <h1>Bienvenue sur Gestion Facile 237</h1>
-    <p>Votre application de gestion simplifiée au Cameroun.</p>
+
+<header>
+<h1>GESTIONS FACILES 237</h1>
+<p>Votre gestion, simplement et efficacement.</p>
+</header>
+
+<main>
+<div class="cards">
+<div class="card">
+<small>Solde disponible</small>
+<strong id="balance">0 FCFA</strong>
+</div>
+<div class="card">
+<small>Total des recettes</small>
+<strong class="green" id="income">0 FCFA</strong>
+</div>
+<div class="card">
+<small>Total des dépenses</small>
+<strong class="red" id="expenses">0 FCFA</strong>
+</div>
+</div>
+
+<section>
+<h2>Nouvelle opération</h2>
+<form id="form">
+<select id="type" required>
+<option value="income">Recette / Entrée d'argent</option>
+<option value="expense">Dépense / Sortie d'argent</option>
+</select>
+<input id="description" placeholder="Description de l'opération" required>
+<div class="row">
+<input id="amount" type="number" min="1" placeholder="Montant en FCFA" required>
+<input id="date" type="date" required>
+</div>
+<button type="submit">Enregistrer l'opération</button>
+</form>
+</section>
+
+<section>
+<h2>Historique des opérations</h2>
+<input id="search" placeholder="Rechercher une opération...">
+<div id="history"></div>
+<button class="secondary" id="export">Exporter mes opérations (CSV)</button>
+<button class="secondary" id="clear">Effacer toutes les opérations</button>
+</section>
+</main>
+
+<footer>
+Gestions Faciles 237 · Une gestion plus simple pour tous.
+</footer>
+
+<script>
+const KEY="gestions_faciles_237_data";
+let operations=JSON.parse(localStorage.getItem(KEY)||"[]");
+
+const money=n=>new Intl.NumberFormat("fr-FR").format(n)+" FCFA";
+
+const dateInput=document.getElementById("date");
+dateInput.value=new Date().toISOString().slice(0,10);
+
+function save(){
+localStorage.setItem(KEY,JSON.stringify(operations));
+render();
+}
+
+function render(){
+const income=operations.filter(x=>x.type==="income").reduce((s,x)=>s+x.amount,0);
+const expenses=operations.filter(x=>x.type==="expense").reduce((s,x)=>s+x.amount,0);
+
+document.getElementById("balance").textContent=money(income-expenses);
+document.getElementById("income").textContent=money(income);
+document.getElementById("expenses").textContent=money(expenses);
+
+const q=document.getElementById("search").value.toLowerCase();
+const list=document.getElementById("history");
+list.innerHTML="";
+
+const filtered=operations.filter(x=>x.description.toLowerCase().includes(q));
+
+if(!filtered.length){
+list.textContent="Aucune opération enregistrée.";
+return;
+}
+
+filtered.slice().reverse().forEach(x=>{
+const div=document.createElement("div");
+div.className="item";
+
+const info=document.createElement("div");
+const name=document.createElement("strong");
+name.textContent=x.description;
+const detail=document.createElement("small");
+detail.textContent=(x.type==="income"?"Recette":"Dépense")+" · "+x.date;
+info.append(name,detail);
+
+const amount=document.createElement("span");
+amount.className="amount "+(x.type==="income"?"green":"red");
+amount.textContent=(x.type==="income"?"+":"-")+money(x.amount);
+
+const del=document.createElement("button");
+del.className="delete";
+del.textContent="Supprimer";
+del.type="button";
+del.onclick=()=>{
+if(confirm("Supprimer cette opération ?")){
+operations=operations.filter(y=>y.id!==x.id);
+save();
+}
+};
+
+div.append(info,amount,del);
+list.append(div);
+});
+}
+
+document.getElementById("form").addEventListener("submit",e=>{
+e.preventDefault();
+const description=document.getElementById("description").value.trim();
+const amount=Number(document.getElementById("amount").value);
+if(!description||!Number.isFinite(amount)||amount<=0)return;
+
+operations.push({
+id:Date.now(),
+type:document.getElementById("type").value,
+description,
+amount,
+date:dateInput.value
+});
+
+save();
+e.target.reset();
+dateInput.value=new Date().toISOString().slice(0,10);
+});
+
+document.getElementById("search").addEventListener("input",render);
+
+document.getElementById("clear").onclick=()=>{
+if(confirm("Attention : effacer définitivement toutes les opérations de ce navigateur ?")){
+operations=[];
+save();
+}
+};
+
+document.getElementById("export").onclick=()=>{
+const rows=[["Type","Description","Montant FCFA","Date"],
+...operations.map(x=>[x.type,x.description,x.amount,x.date])];
+const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="gestions-faciles-237.csv";
+a.click();
+URL.revokeObjectURL(url);
+};
+
+render();
+</script>
 </body>
-</html>
+    </html>
+    
